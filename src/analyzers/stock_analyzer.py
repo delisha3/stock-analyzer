@@ -34,4 +34,35 @@ def analyze_all_tickers():
     print(summary)
 
 def get_ticker_info(ticker):
-    return yf.Ticker(ticker).info
+    return clean_ticker_info(yf.Ticker(ticker).info)
+
+
+def clean_ticker_info(raw: dict) -> dict:
+    drop_fields = {
+        # Yahoo Finance internal mechanics
+        'maxAge', 'sourceInterval', 'exchangeDataDelayedBy', 'priceHint',
+        'gmtOffSetMilliseconds', 'firstTradeDateMilliseconds',
+        'messageBoardId', 'quoteSourceName', 'customPriceAlertConfidence',
+        'triggerable', 'tradeable', 'cryptoTradeable', 'esgPopulated',
+        'hasPrePostMarketData', 'marketState', 'region', 'language',
+
+        # Redundant price/volume fields
+        'regularMarketPrice', 'regularMarketOpen', 'regularMarketDayHigh',
+        'regularMarketDayLow', 'regularMarketVolume', 'regularMarketChange',
+        'regularMarketChangePercent', 'regularMarketPreviousClose',
+        'regularMarketDayRange', 'fiftyTwoWeekRange',
+        'averageVolume', 'averageVolume10days',
+
+        # Timestamps (store separately if needed)
+        'earningsTimestamp', 'earningsTimestampStart', 'earningsTimestampEnd',
+        'compensationAsOfEpochDate', 'lastFiscalYearEnd', 'nextFiscalYearEnd',
+        'mostRecentQuarter',
+
+        # Noise / near-duplicates
+        'payoutRatio', 'trailingAnnualDividendRate', 'trailingAnnualDividendYield',
+        'allTimeHigh', 'allTimeLow', 'nonDilutedMarketCap',
+        'impliedSharesOutstanding', 'corporateActions', 'executiveTeam',
+        'companyOfficers',
+    }
+
+    return {k: v for k, v in raw.items() if k not in drop_fields}
