@@ -2,7 +2,7 @@ import duckdb
 import pandas as pd
 from pathlib import Path
 
-def _save_to_duckdb() -> bool:
+def _export_to_duckdb() -> bool:
     """ For a case where you need to convert an excel sheet to duckdb"""
 
     file_path = Path.cwd() / "database.duckdb"
@@ -23,3 +23,4 @@ def _save_to_duckdb() -> bool:
         return False
 
     return True
+
