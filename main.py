@@ -11,6 +11,9 @@ from database.get_stock_info import get_df, filter_df
 
 
 def fetch_all_ticker_info(is_etf):
+    is_etf = input("ETFのみ収集しますか？: ")
+    is_etf = True if len(is_etf) > 0 else False
+
     df = get_df()
     tickers = filter_df(df, "コード", is_etf=is_etf)
 
