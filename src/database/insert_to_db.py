@@ -27,33 +27,54 @@ def _export_to_duckdb() -> bool:
 
     return True
 
-def insert_ticker_info(ticker_info, pk: str = "symbol"):
-    info_table = pa.Table.from_pydict({k: [v] for k, v in ticker_info.items()})
+def insert_ticker_info(ticker_info, pk: str = "symbol", con=None):
+    """Upsert one ticker's info into the `info` table.
+
+    Tolerant of yfinance returning different field sets per ticker: the table
+    is created from the first row (with a PRIMARY KEY), and any new fields seen
+    on later tickers are added as columns on the fly. Inserting by explicit
+    column name means a row with fewer/more fields than the table no longer
+    breaks (missing columns become NULL).
+    """
+    own_con = con is None
+    if own_con:
+        con = connect_db()
 
     try:
-        con = connect_db()
+        info_table = pa.Table.from_pydict({k: [v] for k, v in ticker_info.items()})
         con.register("info_table", info_table)
 
-        # Build an explicit column list from the Arrow schema so we can attach
-        # a PRIMARY KEY (CTAS can't declare constraints, and DuckDB can't add a
-        # PK via ALTER TABLE afterward).
-        columns = con.execute("DESCRIBE SELECT * FROM info_table").fetchall()
-        col_defs = ", ".join(
-            f'"{name}" {dtype}' + (" PRIMARY KEY" if name == pk else "")
-            for name, dtype, *_ in columns
-        )
-        con.execute(f"CREATE TABLE IF NOT EXISTS info ({col_defs})")
+        # (name, type) for the incoming row. Fall back to VARCHAR for an
+        # all-None field, whose Arrow type is NULL and can't be a real column.
+        incoming = [
+            (name, dtype if dtype != "NULL" else "VARCHAR")
+            for name, dtype, *_ in con.execute("DESCRIBE SELECT * FROM info_table").fetchall()
+        ]
 
-        # Upsert so re-running on the same ticker replaces instead of erroring
-        # on a duplicate primary key.
-        con.execute("INSERT OR REPLACE INTO info SELECT * FROM info_table")
-        con.close()
+        tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+        if "info" not in tables:
+            col_defs = ", ".join(
+                f'"{name}" {dtype}' + (" PRIMARY KEY" if name == pk else "")
+                for name, dtype in incoming
+            )
+            con.execute(f"CREATE TABLE info ({col_defs})")
+        else:
+            have = {r[0] for r in con.execute("DESCRIBE info").fetchall()}
+            for name, dtype in incoming:
+                if name not in have:
+                    con.execute(f'ALTER TABLE info ADD COLUMN "{name}" {dtype}')
 
+        cols = ", ".join(f'"{name}"' for name, _ in incoming)
+        con.execute(f"INSERT OR REPLACE INTO info ({cols}) SELECT * FROM info_table")
 
     except Exception as e:
-        print(e)
+        print(f"insert failed for {ticker_info.get(pk, '?')}: {e}")
+    finally:
+        con.unregister("info_table")
+        if own_con:
+            con.close()
 
 def drop_table():
-    con = duckdb.connect('database.duckdb');
+    con = duckdb.connect('database.duckdb')
     con.execute('DROP TABLE IF EXISTS info')
 
