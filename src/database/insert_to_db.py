@@ -27,7 +27,7 @@ def _export_to_duckdb() -> bool:
 
     return True
 
-def insert_ticker_info(ticker_info, pk: str = "symbol", con=None):
+def insert_ticker_info(ticker_info, pk: str = "symbol", con=None, is_etf: bool = False):
     """Upsert one ticker's info into the `info` table.
 
     Tolerant of yfinance returning different field sets per ticker: the table
@@ -40,15 +40,20 @@ def insert_ticker_info(ticker_info, pk: str = "symbol", con=None):
     if own_con:
         con = connect_db()
 
+    table_name = "info_table"
+    if is_etf:
+        table_name = f"info_etf"
+
     try:
         info_table = pa.Table.from_pydict({k: [v] for k, v in ticker_info.items()})
-        con.register("info_table", info_table)
+
+        con.register(table_name, info_table)
 
         # (name, type) for the incoming row. Fall back to VARCHAR for an
         # all-None field, whose Arrow type is NULL and can't be a real column.
         incoming = [
             (name, dtype if dtype != "NULL" else "VARCHAR")
-            for name, dtype, *_ in con.execute("DESCRIBE SELECT * FROM info_table").fetchall()
+            for name, dtype, *_ in con.execute(f"DESCRIBE SELECT * FROM {table_name}").fetchall()
         ]
 
         tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
@@ -65,12 +70,12 @@ def insert_ticker_info(ticker_info, pk: str = "symbol", con=None):
                     con.execute(f'ALTER TABLE info ADD COLUMN "{name}" {dtype}')
 
         cols = ", ".join(f'"{name}"' for name, _ in incoming)
-        con.execute(f"INSERT OR REPLACE INTO info ({cols}) SELECT * FROM info_table")
+        con.execute(f"INSERT OR REPLACE INTO info ({cols}) SELECT * FROM {table_name}")
 
     except Exception as e:
         print(f"insert failed for {ticker_info.get(pk, '?')}: {e}")
     finally:
-        con.unregister("info_table")
+        con.unregister(table_name)
         if own_con:
             con.close()
 

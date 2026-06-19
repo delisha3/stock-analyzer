@@ -8,11 +8,10 @@ def get_df():
     return df
 
 def filter_df(df: pd.DataFrame, column, is_etf: bool):
-    if is_etf:
-        df[column] = df[df["市場・商品区分"].str.contains("ETF", na=False)]
-    else:
-        df[column] = df[~df["市場・商品区分"].str.contains("ETF", na=False)]
-    all_tickers = df[column].tolist()
+    mask = df["市場・商品区分"].str.contains("ETF", na=False)
+    if not is_etf:
+        mask = ~mask
+    all_tickers = df.loc[mask, column].tolist()
 
     return all_tickers
 

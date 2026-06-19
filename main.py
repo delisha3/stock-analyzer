@@ -10,9 +10,9 @@ from database.connect import connect_db
 from database.get_stock_info import get_df, filter_df
 
 
-def fetch_all_ticker_info():
+def fetch_all_ticker_info(is_etf):
     df = get_df()
-    tickers = filter_df(df, "コード", is_etf=False)
+    tickers = filter_df(df, "コード", is_etf=is_etf)
 
     con = connect_db()
     try:
@@ -21,7 +21,7 @@ def fetch_all_ticker_info():
             symbol = f"{ticker}.T"  # Need .T suffix for Japanese stocks
             try:
                 ticker_info = get_ticker_info(symbol)
-                insert_ticker_info(ticker_info, con=con)  # persist immediately
+                insert_ticker_info(ticker_info, con=con, is_etf=is_etf)  # persist immediately
                 print(f"saved {symbol}")
             except Exception as e:
                 print(f"skipped {symbol}: {e}")
@@ -32,7 +32,7 @@ def fetch_all_ticker_info():
 
 def main():
     # analyze_all_tickers()
-    fetch_all_ticker_info()
+    fetch_all_ticker_info(is_etf=False)
 
 
 if __name__ == "__main__":
