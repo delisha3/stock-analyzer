@@ -1,4 +1,4 @@
-from src.utils.connect import connect_db
+from database.connect import connect_db
 import pandas as pd
 import yfinance as yf
 
@@ -60,9 +60,9 @@ def clean_ticker_info(raw: dict) -> dict:
 
         # Noise / near-duplicates
         'payoutRatio', 'trailingAnnualDividendRate', 'trailingAnnualDividendYield',
-        'allTimeHigh', 'allTimeLow', 'nonDilutedMarketCap',
+        'nonDilutedMarketCap', 'market',
         'impliedSharesOutstanding', 'corporateActions', 'executiveTeam',
-        'companyOfficers',
+        'companyOfficers', 'address1', 'address2', 'country',
     }
 
     return {k: v for k, v in raw.items() if k not in drop_fields}
