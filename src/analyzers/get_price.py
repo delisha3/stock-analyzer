@@ -10,6 +10,7 @@ def get_price(code: str) -> pd.DataFrame | None:
         return None
 
     df = df.reset_index()
+    df = df.drop(columns=["Capital Gains"], errors="ignore")
 
     # put code column to the first column
     df["Code"] = code
@@ -21,16 +22,18 @@ def get_price(code: str) -> pd.DataFrame | None:
 
 def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
     results = []
-    for code in codes:
+    for i, code in enumerate(codes):
         try:
+            print(f"Getting price for: {code} ({i+1}/{len(codes)})")
             df = get_price(f"{code}.T")
             if df is None:
                 continue
 
+            print(df.head())
             results.append(df)
 
         except Exception as e:
-            print(f"[{code} failed: {e}")
+            print(f"[{code}] failed: {e}")
 
 
     return pd.concat(results, ignore_index=True) if results else pd.DataFrame()

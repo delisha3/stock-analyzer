@@ -85,14 +85,15 @@ def insert_price_info(df: pd.DataFrame):
     try:
         con.execute("""
             CREATE TABLE IF NOT EXISTS stock_prices (
-                Date    TIMESTAMP,
                 Code    VARCHAR,
+                Date    TIMESTAMP,
                 Open    DOUBLE,
                 High    DOUBLE,
                 Low     DOUBLE,
                 Close   DOUBLE,
                 Volume  BIGINT,
                 Dividends BIGINT,
+                StockSplits BIGINT,
                 PRIMARY KEY (Date, Code)
             )
         """)
