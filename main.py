@@ -10,9 +10,9 @@ from database.connect import connect_db
 from database.get_stock_info import get_df, filter_df
 
 
-def fetch_all_ticker_info(is_etf):
-    is_etf = input("ETFのみ収集しますか？: ")
-    is_etf = True if len(is_etf) > 0 else False
+def fetch_all_ticker_info():
+    is_etf = input("ETFのみ収集しますか？: (Y/n)").strip().lower()
+    is_etf = True if is_etf == "y" else False
 
     df = get_df()
     tickers = filter_df(df, "コード", is_etf=is_etf)
@@ -35,7 +35,7 @@ def fetch_all_ticker_info(is_etf):
 
 def main():
     # analyze_all_tickers()
-    fetch_all_ticker_info(is_etf=False)
+    fetch_all_ticker_info()
 
 
 if __name__ == "__main__":

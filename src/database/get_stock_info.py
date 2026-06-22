@@ -7,7 +7,7 @@ def get_df():
 
     return df
 
-def filter_df(df: pd.DataFrame, column, is_etf: bool):
+def filter_df(df: pd.DataFrame, column: str, is_etf: bool):
     mask = df["市場・商品区分"].str.contains("ETF", na=False)
     if not is_etf:
         mask = ~mask
