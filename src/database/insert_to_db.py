@@ -79,7 +79,15 @@ def insert_ticker_info(ticker_info, pk: str = "symbol", con=None, is_etf: bool =
         if own_con:
             con.close()
 
-def drop_table():
-    con = duckdb.connect('database.duckdb')
-    con.execute('DROP TABLE IF EXISTS info')
+def insert_price_info(df: pd.DataFrame):
+    con = connect_db()
+    try:
+        con.execute("""
+            CREATE TABLE IF NOT EXISTS stock_prices AS
+            SELECT * FROM df WHERE false
+        """)
+
+
+    except Exception as e:
+        print(f"insert failed for {df["Code"].str}: {e}")
 

@@ -1,13 +1,14 @@
 import pandas as pd
 import time
-
+import yfinance as yf
 from pprint import pprint
 
 
 from src.analyzers.stock_analyzer import get_ticker_info
-from database.insert_to_db import insert_ticker_info
-from database.connect import connect_db
-from database.get_stock_info import get_df, filter_df
+from src.analyzers.get_price import get_price
+from src.database.insert_to_db import insert_ticker_info, insert_price_info
+from src.database.connect import connect_db
+from src.database.get_stock_info import get_df, filter_df
 
 
 def fetch_all_ticker_info():
@@ -32,11 +33,23 @@ def fetch_all_ticker_info():
     finally:
         con.close()
 
+def get_codes() -> list:
+    con = connect_db()
+    df = con.execute("""
+    SELECT コード FROM stocks
+    """).df()
+
+    return df.values.tolist()
 
 def main():
     # analyze_all_tickers()
-    fetch_all_ticker_info()
+    # fetch_all_ticker_info()
+    all_codes = get_codes()
+    for i, code in enumerate(all_codes):
+        print(f"{i+1} / {len(all_codes)} Getting the prices of: {code}")
+        df = get_price(f"{code}.T")
 
+    insert_price_info(df)
 
 if __name__ == "__main__":
     main()
