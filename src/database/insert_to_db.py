@@ -81,12 +81,28 @@ def insert_ticker_info(ticker_info, pk: str = "symbol", con=None, is_etf: bool =
 
 def insert_price_info(df: pd.DataFrame):
     con = connect_db()
+
     try:
         con.execute("""
-            CREATE TABLE IF NOT EXISTS stock_prices AS
-            SELECT * FROM df WHERE false
+            CREATE TABLE IF NOT EXISTS stock_prices (
+                Date    TIMESTAMP,
+                Code    VARCHAR,
+                Open    DOUBLE,
+                High    DOUBLE,
+                Low     DOUBLE,
+                Close   DOUBLE,
+                Volume  BIGINT,
+                Dividends BIGINT,
+                PRIMARY KEY (Date, Code)
+            )
         """)
 
+        con.execute("""
+            INSERT INTO stock_prices
+            SELECT df.* FROM df
+            LEFT JOIN stock_prices sp ON df.Date = sp.Date AND df.Code = sp.Code
+            WHERE sp.Date IS NULL
+        """)
 
     except Exception as e:
         print(f"insert failed for {df["Code"].str}: {e}")

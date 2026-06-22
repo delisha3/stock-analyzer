@@ -3,7 +3,7 @@ import time
 import yfinance as yf
 from pprint import pprint
 
-
+from analyzers.get_price import get_multiple_prices
 from src.analyzers.stock_analyzer import get_ticker_info
 from src.analyzers.get_price import get_price
 from src.database.insert_to_db import insert_ticker_info, insert_price_info
@@ -39,15 +39,13 @@ def get_codes() -> list:
     SELECT コード FROM stocks
     """).df()
 
-    return df.values.tolist()
+    return df.values.flatten().tolist()
 
 def main():
     # analyze_all_tickers()
     # fetch_all_ticker_info()
     all_codes = get_codes()
-    for i, code in enumerate(all_codes):
-        print(f"{i+1} / {len(all_codes)} Getting the prices of: {code}")
-        df = get_price(f"{code}.T")
+    df = get_multiple_prices(all_codes)
 
     insert_price_info(df)
 

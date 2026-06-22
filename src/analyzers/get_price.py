@@ -1,8 +1,7 @@
 import yfinance as yf
 
 def get_price(code):
-    ticker = yf.Ticker(code)
-    df = ticker.history(period="max")
+
 
     df = df.reset_index()
 
@@ -12,4 +11,19 @@ def get_price(code):
 
     df["Date"] = df["Date"].dt.tz_convert("UTC").dt.tz_localize(None)
 
+    return df
+
+def get_multiple_prices(codes):
+    formatted_codes = [f"{code}.T" for code in codes]
+
+    tickers = yf.Tickers(formatted_codes)
+    df = tickers.history(period="max")
+
+    df = df.stack(level=1)
+    df.index.names = ["Date", "Code"]
+    df = df.reset_index()
+
+    df["Date"] = df["Date"].dt.tz_localize(None)
+
+    print(df.head())
     return df
