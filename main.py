@@ -44,8 +44,10 @@ def get_codes() -> list:
 def main():
     # analyze_all_tickers()
     # fetch_all_ticker_info()
-    all_codes = get_codes()
+    # all_codes = get_codes()
+    all_codes = ["285A", "1330"]
     df = get_multiple_prices(all_codes)
+
 
     insert_price_info(df)
 

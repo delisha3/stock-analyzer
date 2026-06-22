@@ -1,7 +1,13 @@
 import yfinance as yf
+import pandas as pd
+from typing import Optional
 
-def get_price(code):
+def get_price(code: str) -> pd.DataFrame | None:
+    ticker = yf.Ticker(code)
+    df = ticker.history(period="max")
 
+    if df.empty:
+        return None
 
     df = df.reset_index()
 
@@ -13,17 +19,18 @@ def get_price(code):
 
     return df
 
-def get_multiple_prices(codes):
-    formatted_codes = [f"{code}.T" for code in codes]
+def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
+    results = []
+    for code in codes:
+        try:
+            df = get_price(f"{code}.T")
+            if df is None:
+                continue
 
-    tickers = yf.Tickers(formatted_codes)
-    df = tickers.history(period="max")
+            results.append(df)
 
-    df = df.stack(level=1)
-    df.index.names = ["Date", "Code"]
-    df = df.reset_index()
+        except Exception as e:
+            print(f"[{code} failed: {e}")
 
-    df["Date"] = df["Date"].dt.tz_localize(None)
 
-    print(df.head())
-    return df
+    return pd.concat(results, ignore_index=True) if results else pd.DataFrame()
