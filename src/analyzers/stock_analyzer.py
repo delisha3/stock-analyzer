@@ -1,4 +1,4 @@
-from database.connect import connect_db
+from src.database.connect import connect_db
 import pandas as pd
 import yfinance as yf
 
@@ -6,6 +6,7 @@ pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 pd.set_option('display.width', 1000)
 pd.set_option('display.max_colwidth', None)
+
 
 def analyze_all_tickers():
     conn = connect_db()
@@ -32,6 +33,7 @@ def analyze_all_tickers():
     )
 
     print(summary)
+
 
 def get_ticker_info(ticker):
     return clean_ticker_info(yf.Ticker(ticker).info)

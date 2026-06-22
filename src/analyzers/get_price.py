@@ -1,5 +1,8 @@
 import yfinance as yf
 import pandas as pd
+import time
+from src.database.insert_to_db import insert_price_info
+
 
 def get_price(code: str) -> pd.DataFrame | None:
     ticker = yf.Ticker(code)
@@ -19,12 +22,13 @@ def get_price(code: str) -> pd.DataFrame | None:
 
     return df
 
+
 def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
     results = []
 
     for i, code in enumerate(codes):
         try:
-            print(f"Getting price for: {code} ({i+1}/{len(codes)})")
+            print(f"Getting price for: {code} ({i + 1}/{len(codes)})")
             df = get_price(f"{code}.T")
             if df is None:
                 continue
@@ -32,9 +36,11 @@ def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
             print(df.head())
             results.append(df)
 
+            insert_price_info(df)
+            # to avoid rate limit
+            time.sleep(2)
+
         except Exception as e:
             print(f"[{code}] failed: {e}")
 
-
     return pd.concat(results, ignore_index=True) if results else pd.DataFrame()
-

@@ -1,11 +1,13 @@
 import pandas as pd
-from database.connect import connect_db
+from src.database.connect import connect_db
+
 
 def get_df():
     con = connect_db()
     df = pd.read_sql('SELECT * FROM stocks', con)
 
     return df
+
 
 def filter_df(df: pd.DataFrame, column: str, is_etf: bool):
     mask = df["市場・商品区分"].str.contains("ETF", na=False)
@@ -14,4 +16,3 @@ def filter_df(df: pd.DataFrame, column: str, is_etf: bool):
     all_tickers = df.loc[mask, column].tolist()
 
     return all_tickers
-

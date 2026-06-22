@@ -1,6 +1,6 @@
 import pandas as pd
 from pathlib import Path
-from database.connect import connect_db
+from src.database.connect import connect_db
 import pyarrow as pa
 
 file_path = Path.cwd() / "database.duckdb"
@@ -25,6 +25,7 @@ def _export_to_duckdb() -> bool:
         return False
 
     return True
+
 
 def insert_ticker_info(ticker_info, pk: str = "symbol", con=None, is_etf: bool = False):
     """Upsert one ticker's info into the `info` table.
@@ -78,6 +79,7 @@ def insert_ticker_info(ticker_info, pk: str = "symbol", con=None, is_etf: bool =
         if own_con:
             con.close()
 
+
 def insert_price_info(df: pd.DataFrame):
     con = connect_db()
 
@@ -106,4 +108,3 @@ def insert_price_info(df: pd.DataFrame):
 
     except Exception as e:
         print(f"insert failed for {df["Code"].str}: {e}")
-

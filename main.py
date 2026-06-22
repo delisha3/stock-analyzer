@@ -3,7 +3,7 @@ import time
 import yfinance as yf
 from pprint import pprint
 
-from analyzers.get_price import get_multiple_prices
+from src.analyzers.get_price import get_multiple_prices
 from src.analyzers.stock_analyzer import get_ticker_info
 from src.analyzers.get_price import get_price
 from src.database.insert_to_db import insert_ticker_info, insert_price_info
@@ -21,7 +21,7 @@ def fetch_all_ticker_info():
     con = connect_db()
     try:
         for i, ticker in enumerate(tickers):
-            print(f"Processing {ticker} ({i+1}/{len(tickers)})...")
+            print(f"Processing {ticker} ({i + 1}/{len(tickers)})...")
             symbol = f"{ticker}.T"  # Need .T suffix for Japanese stocks
             try:
                 ticker_info = get_ticker_info(symbol)
@@ -33,6 +33,7 @@ def fetch_all_ticker_info():
     finally:
         con.close()
 
+
 def get_codes() -> list:
     con = connect_db()
     df = con.execute("""
@@ -41,15 +42,13 @@ def get_codes() -> list:
 
     return df.values.flatten().tolist()
 
+
 def main():
     # analyze_all_tickers()
     # fetch_all_ticker_info()
-    # all_codes = get_codes()
-    all_codes = ["285A", "1330"]
+    all_codes = get_codes()
     df = get_multiple_prices(all_codes)
 
-
-    insert_price_info(df)
 
 if __name__ == "__main__":
     main()
