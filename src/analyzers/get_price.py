@@ -1,6 +1,5 @@
 import yfinance as yf
 import pandas as pd
-from typing import Optional
 
 def get_price(code: str) -> pd.DataFrame | None:
     ticker = yf.Ticker(code)
@@ -22,6 +21,7 @@ def get_price(code: str) -> pd.DataFrame | None:
 
 def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
     results = []
+
     for i, code in enumerate(codes):
         try:
             print(f"Getting price for: {code} ({i+1}/{len(codes)})")
@@ -37,3 +37,4 @@ def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
 
 
     return pd.concat(results, ignore_index=True) if results else pd.DataFrame()
+
