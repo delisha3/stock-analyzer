@@ -1,8 +1,5 @@
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
-import mplcursors
+import plotly.graph_objects as go
 
 def generate_graph(df):
     df = df.sort_values(by=["Date"])
@@ -10,25 +7,41 @@ def generate_graph(df):
     df["SMA_20"] = df["Close"].rolling(20).mean()
     df["SMA_75"] = df["Close"].rolling(75).mean()
 
-    plt.figure(figsize=(12,6))
-    plt.gca().yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:,.0f}"))
-    plt.plot(df["Date"], df["Close"], label="Price")
-    plt.plot(df["Date"], df["SMA_20"], label="20-day SMA", linestyle="--")
-    plt.plot(df["Date"], df["SMA_75"], label="75-day SMA", linestyle="--")
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=df["Date"], y=df["Close"], name="Price", mode="lines"))
+    fig.add_trace(go.Scatter(x=df["Date"], y=df["SMA_20"], name="20-day SMA",
+                             mode="lines", line=dict(dash="dash")))
+    fig.add_trace(go.Scatter(x=df["Date"], y=df["SMA_75"], name="75-day SMA",
+                             mode="lines", line=dict(dash="dash")))
 
-    mplcursors.cursor(hover=True)
-    show_plt("Stock Price", "Date", "Price")
+    show_fig(fig, "Stock Price", "Date", "Price")
 
-def show_plt(title, xlabel, ylabel):
-    plt.title(title)
-    plt.xlabel(xlabel)
-    plt.ylabel(ylabel)
-    plt.legend()
-    plt.grid(True)
-    plt.xticks(rotation=45)
-    plt.tight_layout()
-    plt.show()
+def generate_graphs(df):
+    df = df.sort_values(by=["Date"])
+
+    # Start from the IPO date of the most recently listed code:
+    # take each code's earliest date, then keep only dates on/after the latest of those.
+    start_date = df.groupby("Code")["Date"].min().max()
+    df = df[df["Date"] >= start_date]
+
+    fig = go.Figure()
+    for code, group in df.groupby("Code"):
+        fig.add_trace(go.Scatter(x=group["Date"], y=group["Close"],
+                                 name=str(code), mode="lines"))
+
+    show_fig(fig, "Stock Price", "Date", "Price")
+
+def show_fig(fig, title, xlabel, ylabel):
+    fig.update_layout(
+        title=title,
+        xaxis_title=xlabel,
+        yaxis_title=ylabel,
+        hovermode="x unified",
+        template="plotly_white",
+    )
+    fig.update_xaxes(rangeslider_visible=True)
+    fig.update_yaxes(tickformat=",.0f")
+    fig.show()
 
 def make_pulldown(df):
     names = df[""]
-    
