@@ -4,9 +4,9 @@ import time
 from src.database.insert_to_db import insert_price_info
 
 
-def get_price(code: str) -> pd.DataFrame | None:
+def get_price(code, period: str) -> pd.DataFrame | None:
     ticker = yf.Ticker(code)
-    df = ticker.history(period="max")
+    df = ticker.history(period=period)
 
     if df.empty:
         return None
@@ -23,13 +23,13 @@ def get_price(code: str) -> pd.DataFrame | None:
     return df
 
 
-def get_multiple_prices(codes: list[str]) -> pd.DataFrame:
+def get_multiple_prices(codes: list[str], period) -> pd.DataFrame:
     results = []
 
     for i, code in enumerate(codes):
         try:
             print(f"Getting price for: {code} ({i + 1}/{len(codes)})")
-            df = get_price(f"{code}.T")
+            df = get_price(f"{code}.T", period)
             if df is None:
                 continue
 
