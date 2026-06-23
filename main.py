@@ -1,5 +1,7 @@
 import time
 
+from yfinance.domain import industry
+
 from graphs import generate_graph
 from api.fetch_prices import fetch_multiple_prices
 from src.analyzers.stock_analyzer import analyze_ticker
@@ -41,6 +43,15 @@ def get_codes() -> list:
 
     return df.values.flatten().tolist()
 
+def get_specific_codes(industry: str) -> list:
+    con = connect_db()
+    df = con.execute("""
+        SELECT * FROM info
+    """).df()
+    df = df.loc[df["industryKey"] == industry]
+    df = df["symbol"]
+
+    return df.tolist()
 
 def main():
     choices = int(input("Choose the mode\n1. Scraping Mode\n2. Analyzing Mode").strip().lower())
@@ -59,10 +70,16 @@ def main():
                         get_ticker_info(ticker)
                     fetch_all_ticker_info()
         case 2:
-            anayzing_choices = int(input("1. Get Information of a Ticker\n2. Get Prices of a Ticker").strip().lower())
+            anayzing_choices = int(input("1. Get Information Tickers\n2. Get Prices Tickers\n").strip().lower())
             match anayzing_choices:
                 case 1:
-                    analyze_ticker("285A")
+                    is_multiple = input("Process multiple tickers? (Y/n): ").strip().lower()
+                    match is_multiple:
+                        case "y":
+                            codes = get_specific_codes("semiconductors")
+                            print(codes)
+                        case "n":
+                            analyze_ticker("285A")
                 case 2:
                     is_multiple = input("Process multiple tickers? (Y/n): ").strip().lower()
                     match is_multiple:
