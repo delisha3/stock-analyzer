@@ -1,7 +1,8 @@
 import yfinance as yf
+from src.utils.format_ticker import format_ticker
 
 def get_ticker_info(ticker):
-    return clean_ticker_info(yf.Ticker(_format_ticker(ticker)).info)
+    return clean_ticker_info(yf.Ticker(format_ticker(ticker)).info)
 
 
 def clean_ticker_info(raw: dict) -> dict:

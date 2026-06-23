@@ -8,3 +8,8 @@ def get_price(ticker: str) -> pd.DataFrame:
     df = con.execute("""SELECT * FROM stock_prices""").df()
     df = df.loc[df["Code"] == format_ticker(ticker)]
     return df
+
+def get_prices(tickers: list) -> pd.DataFrame:
+    con = connect_db()
+
+    df = con.execute("""SELECT * FROM stock_prices""").df()
