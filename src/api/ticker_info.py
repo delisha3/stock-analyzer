@@ -33,6 +33,3 @@ def clean_ticker_info(raw: dict) -> dict:
     }
 
     return {k: v for k, v in raw.items() if k not in drop_fields}
-
-def _format_ticker(ticker: str) -> str:
-    return f"{ticker}.T"

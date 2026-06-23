@@ -40,3 +40,4 @@ def analyze_ticker(ticker):
 
     result_df = df.loc[df["コード"] == ticker]
     print((result_df.head()))
+    
