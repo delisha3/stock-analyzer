@@ -3,7 +3,7 @@ import time
 from graphs import generate_graph
 from api.fetch_prices import fetch_multiple_prices
 from src.analyzers.stock_analyzer import analyze_ticker
-from src.analyzers.get_price import get_price
+from src.analyzers.get_price import get_price, get_prices
 from api.ticker_info import get_ticker_info
 from src.database.insert_to_db import insert_ticker_info
 from src.database.connect import connect_db
@@ -64,7 +64,14 @@ def main():
                 case 1:
                     analyze_ticker("285A")
                 case 2:
-                    df = get_price("285A")
-                    generate_graph(df)
+                    is_multiple = input("Process multiple tickers? (Y/n): ").strip().lower()
+                    match is_multiple:
+                        case "y":
+                            codes = ["285A", "5803"]
+                            df = get_prices(codes)
+                            generate_graph(df)
+                        case "n":
+                            df = get_price("285A")
+                            generate_graph(df)
 if __name__ == "__main__":
     main()

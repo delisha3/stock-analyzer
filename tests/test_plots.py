@@ -1,8 +1,8 @@
-from src.analyzers.get_price import get_price
-from src.graphs.generate_graph import generate_graph
+from src.analyzers.get_price import get_price, get_prices
+from src.graphs.generate_graph import generate_graph, generate_graphs
 
 def test_plots():
-    df = get_price("285A")
+    df = get_prices(["285A", "5803"])
     df = df.sort_values(by=["Date"])
     print(df)
-    generate_graph(df)
+    generate_graphs(df)

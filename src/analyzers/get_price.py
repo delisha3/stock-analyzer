@@ -12,4 +12,8 @@ def get_price(ticker: str) -> pd.DataFrame:
 def get_prices(tickers: list) -> pd.DataFrame:
     con = connect_db()
 
+    formatted_tickers = [format_ticker(ticker) for ticker in tickers]
     df = con.execute("""SELECT * FROM stock_prices""").df()
+    df = df.loc[df["Code"].isin(formatted_tickers)]
+
+    return df
