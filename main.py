@@ -2,7 +2,7 @@ import time
 
 from yfinance.domain import industry
 
-from graphs import generate_graph
+from src.graphs.generate_graph import generate_graph, generate_graphs
 from api.fetch_prices import fetch_multiple_prices
 from src.analyzers.stock_analyzer import analyze_ticker
 from src.analyzers.get_price import get_price, get_prices
@@ -10,7 +10,6 @@ from api.ticker_info import get_ticker_info
 from src.database.insert_to_db import insert_ticker_info
 from src.database.connect import connect_db
 from src.database.get_stock_info import get_df, filter_df
-from src.graphs.generate_graph import generate_graph
 
 def fetch_all_ticker_info():
     is_etf = input("ETFのみ収集しますか？: (Y/n)").strip().lower()
@@ -54,7 +53,7 @@ def get_specific_codes(industry: str) -> list:
     return df.tolist()
 
 def main():
-    choices = int(input("Choose the mode\n1. Scraping Mode\n2. Analyzing Mode").strip().lower())
+    choices = int(input("Choose the mode\n1. Scraping Mode\n2. Analyzing Mode\n").strip().lower())
     match choices:
         case 1:
             scraping_choices = int(input(
@@ -84,9 +83,10 @@ def main():
                     is_multiple = input("Process multiple tickers? (Y/n): ").strip().lower()
                     match is_multiple:
                         case "y":
-                            codes = ["285A", "5803"]
+                            codes = ["285A", "5803", "8316"]
                             df = get_prices(codes)
-                            generate_graph(df)
+
+                            generate_graphs(df)
                         case "n":
                             df = get_price("285A")
                             generate_graph(df)

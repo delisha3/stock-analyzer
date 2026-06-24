@@ -19,15 +19,19 @@ def generate_graph(df):
 def generate_graphs(df):
     df = df.sort_values(by=["Date"])
 
-    # Start from the IPO date of the most recently listed code:
-    # take each code's earliest date, then keep only dates on/after the latest of those.
     start_date = df.groupby("Code")["Date"].min().max()
-    df = df[df["Date"] >= start_date]
+    df = df[df["Date"] >= start_date].copy()
 
     fig = go.Figure()
     for code, group in df.groupby("Code"):
-        fig.add_trace(go.Scatter(x=group["Date"], y=group["Close"],
-                                 name=str(code), mode="lines"))
+        group = group.drop_duplicates("Date")  # safety: one row per date
+        fig.add_trace(go.Scatter(
+            x=group["Date"],
+            y=group["Close"],
+            name=str(code),
+            mode="lines",
+            connectgaps=False,  # don't interpolate missing dates
+        ))
 
     show_fig(fig, "Stock Price", "Date", "Price")
 
