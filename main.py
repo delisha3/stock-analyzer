@@ -86,7 +86,8 @@ def main():
                             codes = ["285A", "5803", "8316"]
                             df = get_prices(codes)
 
-                            generate_graphs(df)
+                            sort_type = int(input("1. Date start along with the shortest period of a ticker\n2. Manually put date range to show\n").strip().lower())
+                            generate_graphs(df, sort_type=sort_type)
                         case "n":
                             df = get_price("285A")
                             generate_graph(df)

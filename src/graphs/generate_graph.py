@@ -1,5 +1,6 @@
 import pandas as pd
 import plotly.graph_objects as go
+from src.utils.sort_dataframe import sort_by_latest_date, sort_by_specific_date
 
 def generate_graph(df):
     df = df.sort_values(by=["Date"])
@@ -16,11 +17,19 @@ def generate_graph(df):
 
     show_fig(fig, "Stock Price", "Date", "Price")
 
-def generate_graphs(df):
+def generate_graphs(df, sort_type=None):
     df = df.sort_values(by=["Date"])
 
-    start_date = df.groupby("Code")["Date"].min().max()
-    df = df[df["Date"] >= start_date].copy()
+    match sort_type:
+        case 1:
+            df = sort_by_latest_date(df)
+        case 2:
+            start_date = int(input("Enter start date: "))
+            end_date = int(input("Enter end date: "))
+            df = sort_by_specific_date(df, start_date, end_date)
+
+        case _:
+            df = sort_by_latest_date(df)
 
     fig = go.Figure()
     for code, group in df.groupby("Code"):
