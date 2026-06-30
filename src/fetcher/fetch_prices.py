@@ -52,12 +52,10 @@ def fetch_multiple_prices(codes: list[str], period) -> pd.DataFrame:
     return pd.concat(results, ignore_index=True) if results else pd.DataFrame()
 
 
-def fetch_all_ticker_prices():
-    codes = get_codes()
+def fetch_all_ticker_prices(codes: list[str]):
     tickers = [format_ticker(code) for code in codes]
     l_date = get_latest_date()
-    print(l_date.strftime("%Y-%m-%d"))
-    d_start = "2026-06-22"
+    d_start = l_date.strftime("%Y-%m-%d")
     d_end = datetime.datetime.today().strftime("%Y-%m-%d")
     df = yf.download(tickers, start=d_start, end=d_end, group_by="ticker", actions=True)
 

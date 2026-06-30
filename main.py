@@ -8,7 +8,7 @@ from src.database.connect import connect_db
 from src.database.get_codes import get_codes
 from src.database.get_stock_info import filter_df, get_df
 from src.database.insert_to_db import insert_ticker_info
-from src.fetcher.fetch_prices import fetch_multiple_prices
+from src.fetcher.fetch_prices import fetch_all_ticker_prices
 from src.fetcher.ticker_info import get_ticker_info
 from src.graphs.generate_graph import generate_graph, generate_graphs
 
@@ -73,7 +73,7 @@ def main():
                     )
 
                     all_codes = get_codes()
-                    fetch_multiple_prices(all_codes, period)
+                    fetch_all_ticker_prices(all_codes)
                 case 2:
                     ticker = int(
                         input("Input a Ticker Code to Look up: ").strip().lower()
@@ -83,7 +83,9 @@ def main():
                     fetch_all_ticker_info()
         case 2:
             anayzing_choices = int(
-                input("1. Get Information Tickers\n2. Get Prices Tickers\n")
+                input(
+                    "1. Get Information Tickers\n2. Get Prices Tickers\n3. Get PER Ranking\n"
+                )
                 .strip()
                 .lower()
             )
@@ -118,6 +120,11 @@ def main():
                         case "n":
                             df = get_price("285A")
                             generate_graph(df)
+
+                case 3:
+                    df = get_df()
+                    "forwardPE"
+                    "trailingPE"
 
 
 if __name__ == "__main__":
