@@ -5,6 +5,7 @@ from yfinance.domain import industry
 from src.analyzers.get_price import get_price, get_prices
 from src.analyzers.stock_analyzer import analyze_ticker
 from src.database.connect import connect_db
+from src.database.get_codes import get_codes
 from src.database.get_stock_info import filter_df, get_df
 from src.database.insert_to_db import insert_ticker_info
 from src.fetcher.fetch_prices import fetch_multiple_prices
@@ -35,15 +36,6 @@ def fetch_all_ticker_info():
             time.sleep(1.5)
     finally:
         con.close()
-
-
-def get_codes() -> list:
-    con = connect_db()
-    df = con.execute("""
-    SELECT コード FROM stocks
-    """).df()
-
-    return df.values.flatten().tolist()
 
 
 def get_specific_codes(industry: str) -> list:

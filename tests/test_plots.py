@@ -1,5 +1,8 @@
-from src.analyzers.get_price import get_price, get_prices
-from src.graphs.generate_graph import generate_graph, generate_graphs
+from src.analyzers.get_price import get_prices
+from src.graphs.generate_graph import (
+    generate_candlesticks,
+    generate_graphs,
+)
 
 
 def test_plots():
