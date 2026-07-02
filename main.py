@@ -6,7 +6,7 @@ from src.analyzers.get_price import get_price, get_prices
 from src.analyzers.stock_analyzer import analyze_ticker
 from src.database.connect import connect_db
 from src.database.get_codes import get_codes
-from src.database.get_stock_info import filter_df, get_df
+from src.database.get_stock_info import filter_df, get_ticker_df
 from src.database.insert_to_db import insert_ticker_info
 from src.fetcher.fetch_prices import fetch_all_ticker_prices
 from src.fetcher.ticker_info import get_ticker_info
@@ -17,7 +17,7 @@ def fetch_all_ticker_info():
     is_etf = input("ETFのみ収集しますか？: (Y/n)").strip().lower()
     is_etf = True if is_etf == "y" else False
 
-    df = get_df()
+    df = get_ticker_df()
     tickers = filter_df(df, "コード", is_etf=is_etf)
 
     con = connect_db()
@@ -122,7 +122,7 @@ def main():
                             generate_graph(df)
 
                 case 3:
-                    df = get_df()
+                    df = get_info_df()
                     "forwardPE"
                     "trailingPE"
 

@@ -2,12 +2,18 @@ import pandas as pd
 from src.database.connect import connect_db
 
 
-def get_df():
+def get_info_df():
     con = connect_db()
-    df = pd.read_sql('SELECT * FROM stocks', con)
+    df = con.execute("""SELECT * FROM info""").df()
 
     return df
 
+
+def get_ticker_df():
+    con = connect_db()
+    df = con.execute("""SELECT * FROM stocks""").df()
+
+    return df
 
 def filter_df(df: pd.DataFrame, column: str, is_etf: bool):
     mask = df["市場・商品区分"].str.contains("ETF", na=False)
