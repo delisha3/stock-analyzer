@@ -7,5 +7,6 @@ pd.set_option('display.max_colwidth', None)
 def get_per_ranking(df):
     df = df.dropna(subset=['forwardPE'])
     df['forwardPE'] = df['forwardPE'].astype(float)
-    df = df.sort_values(by='forwardPE', ascending=False)
-    print(df)
+    df = df[['symbol', 'forwardPE', 'trailingPE']].sort_values(by='trailingPE', ascending=False)
+
+    df.to_csv('per_ranking.csv', index=False)
