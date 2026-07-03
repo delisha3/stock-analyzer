@@ -4,6 +4,6 @@ def sort_by_latest_date(df):
 
     return df
 
-def sort_by_specific_date(df, start_date, end_date):
-    df = df[(df['date_column'] >= start_date) & (df['date_column'] <= end_date)]
+def sort_by_specific_date(df, start_date, end_date, date_column):
+    df = df[(df[date_column] >= start_date) & (df[date_column] <= end_date)]
     return df

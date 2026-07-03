@@ -1,10 +1,13 @@
 import pandas as pd
 import plotly.graph_objects as go
+import datetime
+
+from dateutil.tz import datetime_exists
 
 from src.utils.sort_dataframe import sort_by_latest_date, sort_by_specific_date
 
 
-def generate_graph(df):
+def generate_graph(df, label):
     df = df.sort_values(by=["Date"])
 
     df["SMA_20"] = df["Close"].rolling(20).mean()
@@ -31,7 +34,18 @@ def generate_graph(df):
         )
     )
 
-    show_fig(fig, "Stock Price", "Date", "Price")
+    fig.update_layout(
+        title=label,
+        xaxis_title="Date",
+        yaxis_title="Price",
+        hovermode="x unified",
+        template="plotly_white",
+    )
+    fig.update_xaxes(rangeslider_visible=True)
+    fig.update_yaxes(tickformat=",.0f")
+
+    return fig
+    # show_fig(fig, label, "Date", "Price")
 
 
 def generate_graphs(df, sort_type=None):
@@ -102,3 +116,23 @@ def generate_candlesticks(df):
     )
 
     fig.show()
+
+def show_graphs_one_page(figs):
+    divs = []
+    for fig in figs:
+        divs.append(f"<div>{fig.to_html(full_html=False ,include_plotlyjs='cdn')}<div>")
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head><title>Multi-Chart Dashboard</title></head>
+    <body>
+        <div style="display: flex; flex-direction: row;">
+            {"\n".join(divs)}
+        </div>
+    </body>
+    </html>
+    """
+
+    with open("dashboard.html", "w") as f:
+        f.write(html_content)
