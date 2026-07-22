@@ -52,15 +52,37 @@ def fetch_multiple_prices(codes: list[str], period) -> pd.DataFrame:
     return pd.concat(results, ignore_index=True) if results else pd.DataFrame()
 
 
-def fetch_all_ticker_prices(codes: list[str]):
+def fetch_all_ticker_prices(codes: list[str], batch_size: int = 200):
+    """Fetch prices for all `codes`, in batches to bound thread usage.
+
+    `yf.download` spawns one OS thread per ticker in the list, so passing all
+    ~4500 tickers at once exhausts the OS thread limit ("can't start new thread").
+    Downloading in batches of `batch_size` keeps concurrent threads bounded and
+    inserts each batch as it completes, so a failure part-way through keeps the
+    batches already fetched.
+    """
     tickers = [format_ticker(code) for code in codes]
     l_date = get_latest_date()
     d_start = l_date.strftime("%Y-%m-%d")
     d_end = datetime.datetime.today().strftime("%Y-%m-%d")
-    df = yf.download(tickers, start=d_start, end=d_end, group_by="ticker", actions=True)
 
-    long_df = reshape_to_long(df, tickers)
-    insert_price_info(long_df)
+    for start in range(0, len(tickers), batch_size):
+        batch = tickers[start : start + batch_size]
+        print(
+            f"Fetching batch {start // batch_size + 1}"
+            f"/{-(-len(tickers) // batch_size)} ({len(batch)} tickers)..."
+        )
+        try:
+            df = yf.download(
+                batch, start=d_start, end=d_end, group_by="ticker", actions=True
+            )
+            long_df = reshape_to_long(df, batch)
+            if not long_df.empty:
+                insert_price_info(long_df)
+        except Exception as e:
+            print(f"batch starting at {start} failed: {e}")
+
+        time.sleep(2)  # ease off Yahoo's rate limit between batches
 
 
 def reshape_to_long(data: pd.DataFrame, tickers: list[str]) -> pd.DataFrame:
@@ -94,5 +116,8 @@ def reshape_to_long(data: pd.DataFrame, tickers: list[str]) -> pd.DataFrame:
         ]
 
         frames.append(df)
+
+    if not frames:
+        return pd.DataFrame()
 
     return pd.concat(frames, ignore_index=True)
