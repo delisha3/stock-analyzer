@@ -22,8 +22,14 @@ returns AS (
 target AS (
     SELECT Date, ret FROM returns WHERE Code = ? AND ret IS NOT NULL
 ),
+etf_codes AS (
+    -- stocks.コード is the bare code (e.g. '1622'); Code carries the '.T' suffix.
+    SELECT コード || '.T' AS Code FROM stocks WHERE "市場・商品区分" = 'ETF・ETN'
+),
 others AS (
-    SELECT Code, Date, ret FROM returns WHERE Code <> ? AND ret IS NOT NULL
+    SELECT Code, Date, ret FROM returns
+    WHERE Code <> ? AND ret IS NOT NULL
+      AND (NOT ? OR Code NOT IN (SELECT Code FROM etf_codes))
 )
 SELECT
     others.Code AS Code,
@@ -45,6 +51,7 @@ def find_similar_tickers(
     top_n: int = 10,
     window_days: int = 90,
     min_overlap: int = 30,
+    exclude_etf: bool = True,
     con=None,
 ) -> pd.DataFrame:
     """Find tickers whose recent daily returns correlate most with `ticker`.
@@ -58,6 +65,8 @@ def find_similar_tickers(
     :param top_n: number of most-similar tickers to return.
     :param window_days: size of the trailing window, in calendar days.
     :param min_overlap: minimum shared trading days required to score a candidate.
+    :param exclude_etf: when True (default), ETF/ETN tickers (per the `stocks`
+        market column `市場・商品区分` = `ETF・ETN`) are excluded from results.
     :param con: optional DuckDB connection (for testing); a new one is opened if None.
     :return: DataFrame with columns Code, correlation, overlap_days, ordered by
         correlation descending. Empty if the target has no data in the window.
@@ -68,7 +77,7 @@ def find_similar_tickers(
 
     try:
         formatted = format_ticker(ticker)
-        params = [window_days, formatted, formatted, min_overlap, top_n]
+        params = [window_days, formatted, formatted, exclude_etf, min_overlap, top_n]
         return con.execute(_SIMILARITY_SQL, params).df()
     finally:
         if own_con:
