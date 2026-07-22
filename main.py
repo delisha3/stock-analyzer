@@ -10,8 +10,13 @@ from src.database.get_stock_info import filter_df, get_ticker_df
 from src.database.insert_to_db import insert_ticker_info
 from src.fetcher.fetch_prices import fetch_all_ticker_prices
 from src.fetcher.ticker_info import get_ticker_info
-from src.graphs.generate_graph import generate_graph, generate_graphs
-from src.analyzers.similarity_check import find_similar_tickers
+from src.graphs.generate_graph import (
+    generate_graph,
+    generate_graphs,
+    generate_movement_comparison,
+)
+from src.analyzers.similarity_check import find_similar_tickers, get_windowed_ohlc
+from src.utils.format_ticker import format_ticker
 
 
 def fetch_all_ticker_info():
@@ -131,6 +136,11 @@ def main():
                     ticker = input("Ticker?: ")
                     result = find_similar_tickers(ticker)
                     print(result.to_string(index=False))
+
+                    codes = [format_ticker(ticker)] + result["Code"].tolist()
+                    ohlc = get_windowed_ohlc(codes)
+                    fig = generate_movement_comparison(ohlc)
+                    fig.show()
 
 
 if __name__ == "__main__":

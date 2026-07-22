@@ -82,3 +82,30 @@ def find_similar_tickers(
     finally:
         if own_con:
             con.close()
+
+
+def get_windowed_ohlc(codes: list, window_days: int = 90, con=None) -> pd.DataFrame:
+    """Fetch OHLC rows for `codes` over the trailing `window_days`.
+
+    Only the requested tickers and window are read (no full-table load). `codes`
+    are already-formatted `.T` codes (as returned by find_similar_tickers). Returns
+    columns Code, Date, Open, High, Low, Close ordered by Code, Date.
+    """
+    own_con = con is None
+    if own_con:
+        con = connect_db()
+
+    try:
+        return con.execute(
+            """
+            SELECT Code, Date, Open, High, Low, Close
+            FROM stock_prices
+            WHERE Date >= (SELECT MAX(Date) FROM stock_prices) - INTERVAL (?) DAY
+              AND Code IN (SELECT UNNEST(?))
+            ORDER BY Code, Date
+            """,
+            [window_days, codes],
+        ).df()
+    finally:
+        if own_con:
+            con.close()

@@ -1,5 +1,6 @@
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import datetime
 
 from dateutil.tz import datetime_exists
@@ -116,6 +117,75 @@ def generate_candlesticks(df):
     )
 
     fig.show()
+
+def generate_movement_comparison(df, title="Price movement comparison"):
+    """Overlay per-ticker price movement as lines to compare how tickers sync.
+
+    Price level is removed two ways, in stacked subplots:
+      * Top: cumulative % return from the window start (each ticker rebased to 0%),
+        showing overall drift.
+      * Bottom: daily % change vs the prior close, the direct 'moving together today'
+        view where synced tickers spike up and down in unison regardless of price.
+
+    A line per ticker, colour-matched across both subplots (one legend entry each).
+    Expects columns: Code, Date, Close (e.g. from get_windowed_ohlc).
+    """
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.08,
+        subplot_titles=("Cumulative % return", "Daily % change"),
+    )
+
+    palette = go.Figure().layout.template.layout.colorway or []
+
+    for i, (code, group) in enumerate(df.groupby("Code")):
+        group = group.sort_values("Date").drop_duplicates("Date")
+        base = group["Close"].iloc[0]
+        if base == 0 or pd.isna(base):
+            continue  # can't rebase a ticker with no valid starting price
+
+        cumulative = (group["Close"] / base - 1) * 100
+        daily = group["Close"].pct_change() * 100
+
+        color = palette[i % len(palette)] if palette else None
+        fig.add_trace(
+            go.Scatter(
+                x=group["Date"],
+                y=cumulative,
+                name=str(code),
+                mode="lines",
+                legendgroup=str(code),
+                line=dict(color=color),
+            ),
+            row=1,
+            col=1,
+        )
+        fig.add_trace(
+            go.Scatter(
+                x=group["Date"],
+                y=daily,
+                name=str(code),
+                mode="lines",
+                legendgroup=str(code),
+                showlegend=False,  # one legend entry per ticker, shared across rows
+                line=dict(color=color),
+            ),
+            row=2,
+            col=1,
+        )
+
+    fig.update_yaxes(title_text="Return since start (%)", row=1, col=1)
+    fig.update_yaxes(title_text="Daily change (%)", row=2, col=1)
+    fig.update_xaxes(title_text="Date", row=2, col=1)
+    fig.update_layout(
+        title=title,
+        template="plotly_white",
+        hovermode="x unified",
+    )
+    return fig
+
 
 def show_graphs_one_page(figs):
     divs = []
