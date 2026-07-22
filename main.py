@@ -11,6 +11,7 @@ from src.database.insert_to_db import insert_ticker_info
 from src.fetcher.fetch_prices import fetch_all_ticker_prices
 from src.fetcher.ticker_info import get_ticker_info
 from src.graphs.generate_graph import generate_graph, generate_graphs
+from src.analyzers.similarity_check import find_similar_tickers
 
 
 def fetch_all_ticker_info():
@@ -84,7 +85,7 @@ def main():
         case 2:
             anayzing_choices = int(
                 input(
-                    "1. Get Information Tickers\n2. Get Prices Tickers\n3. Get PER Ranking\n"
+                    "1. Get Information Tickers\n2. Get Prices Tickers\n3. Get PER Ranking\n4. Find closest changes"
                 )
                 .strip()
                 .lower()
@@ -125,6 +126,11 @@ def main():
                     df = get_info_df()
                     "forwardPE"
                     "trailingPE"
+
+                case 4:
+                    ticker = input("Ticker?: ")
+                    result = find_similar_tickers(ticker)
+                    print(result.to_string(index=False))
 
 
 if __name__ == "__main__":
