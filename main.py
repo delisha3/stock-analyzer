@@ -70,14 +70,6 @@ def main():
             )
             match scraping_choices:
                 case 1:
-                    period = (
-                        input(
-                            "Put period, valid periods: 1d,5d,1mo,3mo,6mo,1y,2y,5y,10y,ytd,max: "
-                        )
-                        .strip()
-                        .lower()
-                    )
-
                     all_codes = get_codes()
                     fetch_all_ticker_prices(all_codes)
                 case 2:

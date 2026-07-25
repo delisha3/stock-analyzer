@@ -63,7 +63,9 @@ def fetch_all_ticker_prices(codes: list[str], batch_size: int = 200):
     """
     tickers = [format_ticker(code) for code in codes]
     l_date = get_latest_date()
+    print(l_date)
     d_start = l_date.strftime("%Y-%m-%d")
+    d_start = input("Put the start date in %Y-%m-%d format: ")
     d_end = datetime.datetime.today().strftime("%Y-%m-%d")
 
     for start in range(0, len(tickers), batch_size):
