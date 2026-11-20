@@ -4,7 +4,7 @@ import duckdb
 import pandas as pd
 import pytest
 
-from src.analyzers.similarity_check import find_similar_tickers
+from src.analysis import find_similar_tickers
 
 # format_ticker("TGT") -> "TGT.T", so synthetic Codes carry the ".T" suffix to match
 # what find_similar_tickers queries for.
@@ -79,21 +79,21 @@ def con():
 
 
 def test_identical_ticker_ranks_first(con):
-    result = find_similar_tickers("TGT", con=con, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", min_overlap=10)
 
     assert list(result["Code"])[0] == "SAME.T"
     assert math.isclose(result.iloc[0]["correlation"], 1.0, abs_tol=1e-9)
 
 
 def test_inverse_ticker_scores_negative(con):
-    result = find_similar_tickers("TGT", con=con, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", min_overlap=10)
 
     inv = result.loc[result["Code"] == "INV.T"].iloc[0]
     assert math.isclose(inv["correlation"], -1.0, abs_tol=1e-9)
 
 
 def test_target_excluded_from_results(con):
-    result = find_similar_tickers("TGT", con=con, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", min_overlap=10)
 
     assert "TGT.T" not in set(result["Code"])
 
@@ -106,15 +106,15 @@ def test_min_overlap_filters_thin_candidates(con):
     con.execute("INSERT INTO stock_prices SELECT * FROM short_src")
     con.unregister("short_src")
 
-    kept = find_similar_tickers("TGT", con=con, min_overlap=3)
+    kept = find_similar_tickers(con, "TGT", min_overlap=3)
     assert "SHORT.T" in set(kept["Code"])
 
-    dropped = find_similar_tickers("TGT", con=con, min_overlap=30)
+    dropped = find_similar_tickers(con, "TGT", min_overlap=30)
     assert "SHORT.T" not in set(dropped["Code"])
 
 
 def test_top_n_limits_rows(con):
-    result = find_similar_tickers("TGT", con=con, top_n=2, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", top_n=2, min_overlap=10)
 
     assert len(result) == 2
 
@@ -127,7 +127,7 @@ def test_flatlined_ticker_excluded(con):
     con.execute("INSERT INTO stock_prices SELECT * FROM flat_src")
     con.unregister("flat_src")
 
-    result = find_similar_tickers("TGT", con=con, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", min_overlap=10)
 
     assert "FLAT.T" not in set(result["Code"])
     assert not result["correlation"].isna().any()
@@ -135,12 +135,12 @@ def test_flatlined_ticker_excluded(con):
 
 def test_etf_excluded_by_default(con):
     # ETFISH.T is an ETF that moves identically to the target; it must not appear.
-    result = find_similar_tickers("TGT", con=con, min_overlap=10)
+    result = find_similar_tickers(con, "TGT", min_overlap=10)
 
     assert "ETFISH.T" not in set(result["Code"])
 
 
 def test_etf_included_when_disabled(con):
-    result = find_similar_tickers("TGT", con=con, min_overlap=10, exclude_etf=False)
+    result = find_similar_tickers(con, "TGT", min_overlap=10, exclude_etf=False)
 
     assert "ETFISH.T" in set(result["Code"])

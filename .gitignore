@@ -1,7 +1,13 @@
-.venv
-.idea
+.venv/
+.idea/
 .pytest_cache/
 __pycache__/
+.DS_Store
 
 *.duckdb
 *.db
+*.xls
+
+# generated output
+*.html
+*.csv

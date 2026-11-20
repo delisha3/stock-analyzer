@@ -1,138 +1,89 @@
-import time
+from datetime import date
+from pathlib import Path
 
-from yfinance.domain import industry
+import duckdb
 
-from src.analyzers.get_price import get_price, get_prices
-from src.analyzers.stock_analyzer import analyze_ticker
-from src.database.connect import connect_db
-from src.database.get_codes import get_codes
-from src.database.get_stock_info import filter_df, get_ticker_df
-from src.database.insert_to_db import insert_ticker_info
-from src.fetcher.fetch_prices import fetch_all_ticker_prices
-from src.fetcher.ticker_info import get_ticker_info
-from src.graphs.generate_graph import (
-    generate_graph,
-    generate_graphs,
-    generate_movement_comparison,
-)
-from src.analyzers.similarity_check import find_similar_tickers, get_windowed_ohlc
-from src.utils.format_ticker import format_ticker
+from src import db
+from src.analysis import find_similar_tickers, get_windowed_ohlc, per_ranking
+from src.fetch import fetch_all_ticker_info, fetch_all_ticker_prices, get_ticker_info
+from src.graphs import compare_chart, movement_comparison, price_chart
+from src.tickers import format_ticker
 
 
-def fetch_all_ticker_info():
-    is_etf = input("ETFのみ収集しますか？: (Y/n)").strip().lower()
-    is_etf = True if is_etf == "y" else False
+def ask(prompt: str) -> str:
+    return input(prompt).strip()
 
-    df = get_ticker_df()
-    tickers = filter_df(df, "コード", is_etf=is_etf)
 
-    con = connect_db()
+def ask_codes() -> list[str]:
+    return ask("Ticker code(s), comma separated: ").replace(",", " ").split()
+
+
+def scrape(con: duckdb.DuckDBPyConnection) -> None:
+    choice = ask(
+        "1. Import JPX stock list (data_j.xls)\n"
+        "2. Fetch prices of all codes\n"
+        "3. Fetch ticker info of all codes\n"
+        "4. Show ticker info from Yahoo for one code\n"
+    )
+    match choice:
+        case "1":
+            path = Path(ask("Path to data_j.xls [data_j.xls]: ") or "data_j.xls")
+            print(f"Imported {db.import_stock_list(con, path)} stocks")
+        case "2":
+            latest = db.latest_price_date(con)
+            default = latest.date() if latest else date(2000, 1, 1)
+            start = ask(f"Start date YYYY-MM-DD [{default}]: ")
+            fetch_all_ticker_prices(con, db.get_codes(con), date.fromisoformat(start) if start else default)
+        case "3":
+            etf = ask("ETFs only? (y/N): ").lower() == "y"
+            fetch_all_ticker_info(con, db.get_codes(con, etf=etf))
+        case "4":
+            for key, value in get_ticker_info(ask("Ticker code: ")).items():
+                print(f"{key}: {value}")
+
+
+def analyze(con: duckdb.DuckDBPyConnection) -> None:
+    choice = ask(
+        "1. Look up a ticker\n"
+        "2. Price chart\n"
+        "3. PER ranking\n"
+        "4. Find tickers that move alike\n"
+    )
+    match choice:
+        case "1":
+            print(db.get_stock(con, ask("Ticker code: ")).T.to_string())
+        case "2":
+            codes = ask_codes()
+            start = ask("Start date YYYY-MM-DD (blank for all): ") or None
+            prices = db.get_prices(con, codes, start=start)
+            if prices.empty:
+                print("No price data for those codes")
+            elif len(codes) == 1:
+                price_chart(prices, format_ticker(codes[0])).show()
+            else:
+                compare_chart(prices).show()
+        case "3":
+            print(per_ranking(con).to_string(index=False))
+        case "4":
+            ticker = ask("Ticker code: ")
+            similar = find_similar_tickers(con, ticker)
+            print(similar.to_string(index=False))
+            ohlc = get_windowed_ohlc(con, [ticker] + similar["Code"].tolist())
+            movement_comparison(ohlc).show()
+
+
+def main() -> None:
+    con = db.connect()
     try:
-        for i, ticker in enumerate(tickers):
-            print(f"Processing {ticker} ({i + 1}/{len(tickers)})...")
-            symbol = f"{ticker}.T"  # Need .T suffix for Japanese stocks
-            try:
-                ticker_info = get_ticker_info(symbol)
-                insert_ticker_info(
-                    ticker_info, con=con, is_etf=is_etf
-                )  # persist immediately
-                print(f"saved {symbol}")
-            except Exception as e:
-                print(f"skipped {symbol}: {e}")
-            time.sleep(1.5)
+        match ask("Choose the mode\n1. Scraping\n2. Analyzing\n"):
+            case "1":
+                scrape(con)
+            case "2":
+                analyze(con)
+            case other:
+                print(f"Unknown mode: {other!r}")
     finally:
         con.close()
-
-
-def get_specific_codes(industry: str) -> list:
-    con = connect_db()
-    df = con.execute("""
-        SELECT * FROM info
-    """).df()
-    df = df.loc[df["industryKey"] == industry]
-    df = df["symbol"]
-
-    return df.tolist()
-
-
-def main():
-    choices = int(
-        input("Choose the mode\n1. Scraping Mode\n2. Analyzing Mode\n").strip().lower()
-    )
-    match choices:
-        case 1:
-            scraping_choices = int(
-                input(
-                    "1. Get Prices of All Codes\n2. Get All Ticker Info (One time for initializing database)\n"
-                )
-                .strip()
-                .lower()
-            )
-            match scraping_choices:
-                case 1:
-                    all_codes = get_codes()
-                    fetch_all_ticker_prices(all_codes)
-                case 2:
-                    ticker = int(
-                        input("Input a Ticker Code to Look up: ").strip().lower()
-                    )
-                    if ticker:
-                        get_ticker_info(ticker)
-                    fetch_all_ticker_info()
-        case 2:
-            anayzing_choices = int(
-                input(
-                    "1. Get Information Tickers\n2. Get Prices Tickers\n3. Get PER Ranking\n4. Find closest changes"
-                )
-                .strip()
-                .lower()
-            )
-            match anayzing_choices:
-                case 1:
-                    is_multiple = (
-                        input("Process multiple tickers? (Y/n): ").strip().lower()
-                    )
-                    match is_multiple:
-                        case "y":
-                            codes = get_specific_codes("semiconductors")
-                            print(codes)
-                        case "n":
-                            analyze_ticker("285A")
-                case 2:
-                    is_multiple = (
-                        input("Process multiple tickers? (Y/n): ").strip().lower()
-                    )
-                    match is_multiple:
-                        case "y":
-                            codes = ["285A", "5803", "8316"]
-                            df = get_prices(codes)
-
-                            sort_type = int(
-                                input(
-                                    "1. Date start along with the shortest period of a ticker\n2. Manually put date range to show\n"
-                                )
-                                .strip()
-                                .lower()
-                            )
-                            generate_graphs(df, sort_type=sort_type)
-                        case "n":
-                            df = get_price("285A")
-                            generate_graph(df)
-
-                case 3:
-                    df = get_info_df()
-                    "forwardPE"
-                    "trailingPE"
-
-                case 4:
-                    ticker = input("Ticker?: ")
-                    result = find_similar_tickers(ticker)
-                    print(result.to_string(index=False))
-
-                    codes = [format_ticker(ticker)] + result["Code"].tolist()
-                    ohlc = get_windowed_ohlc(codes)
-                    fig = generate_movement_comparison(ohlc)
-                    fig.show()
 
 
 if __name__ == "__main__":
