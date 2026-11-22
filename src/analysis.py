@@ -95,3 +95,89 @@ def per_ranking(con: duckdb.DuckDBPyConnection, limit: int = 50) -> pd.DataFrame
         """,
         [limit],
     ).df()
+
+
+_GAPS_SQL = """
+WITH p AS (
+    SELECT Code, Date, Open, High, Low, Close, Volume,
+           lag(Close) OVER w AS prev_close,
+           lag(Date) OVER w AS prev_date,
+           avg(Close * Volume) OVER (w ROWS BETWEEN 20 PRECEDING AND 1 PRECEDING) AS turnover
+    FROM stock_prices
+    -- Zero-volume rows are untraded days or Yahoo holiday filler: Open just repeats the last close.
+    -- 45 calendar days of lead-in covers the 20 trading days the turnover window needs.
+    WHERE Volume > 0 AND Date >= CAST(? AS TIMESTAMP) - INTERVAL 45 DAY
+    WINDOW w AS (PARTITION BY Code ORDER BY Date)
+)
+SELECT Code, Date, year(Date) AS year, prev_close, Open, High, Low, Close, Volume, turnover,
+       Open / prev_close - 1 AS gap,
+       Close / Open - 1 AS intraday,
+       CASE WHEN Open > prev_close THEN Low <= prev_close
+            WHEN Open < prev_close THEN High >= prev_close
+       END AS filled,
+       -- Partitioning on "turnover IS NULL" keeps stocks without history out of the quintiles.
+       CASE WHEN turnover IS NOT NULL
+            THEN ntile(5) OVER (PARTITION BY Date, turnover IS NULL ORDER BY turnover)
+       END AS liquidity
+FROM p
+WHERE Date >= CAST(? AS TIMESTAMP)
+  AND prev_close > 0 AND Open > 0
+  -- A longer hole means a halt or missing data, not an overnight gap.
+  AND Date - prev_date <= INTERVAL 5 DAY
+"""
+
+GAP_EDGES = (-0.05, -0.03, -0.01, 0.01, 0.03, 0.05)
+
+
+def gaps(con: duckdb.DuckDBPyConnection, since: str) -> pd.DataFrame:
+    """One row per traded stock-day since `since` (YYYY-MM-DD).
+
+    gap       Open / previous Close - 1 (GU > 0, GD < 0)
+    intraday  Close / Open - 1, the rest of the day after the gap
+    filled    price got back to the previous Close during the day (NULL when gap is 0)
+    turnover  average Close * Volume (yen) over the 20 prior trading days
+    liquidity that day's turnover quintile, 1 = least liquid .. 5 = most (NULL without history)
+    """
+    return con.execute(_GAPS_SQL, [since, since]).df()
+
+
+def gap_profile(
+    gaps_df: pd.DataFrame, edges: tuple[float, ...] = GAP_EDGES, by: str | None = None
+) -> pd.DataFrame:
+    """Summarize what happens after the open, per gap-size bucket (and per `by` group if given).
+
+    Returns one row per bucket: days, mean and median intraday return, up_rate
+    (share of days closing above the open) and fill_rate.
+    """
+    bins = [-float("inf"), *edges, float("inf")]
+    labels = [_bucket_label(lo, hi) for lo, hi in zip(bins, bins[1:])]
+    bucket = pd.cut(gaps_df["gap"], bins=bins, labels=labels, right=False).rename("gap")
+    keys = [bucket] if by is None else [gaps_df[by], bucket]
+    grouped = gaps_df.assign(up=gaps_df["intraday"] > 0).groupby(keys, observed=False)
+    return pd.DataFrame(
+        {
+            "days": grouped.size(),
+            "mean_intraday": grouped["intraday"].mean(),
+            "median_intraday": grouped["intraday"].median(),
+            "up_rate": grouped["up"].mean(),
+            "fill_rate": grouped["filled"].mean(),
+        }
+    ).reset_index()
+
+
+def gap_rank_correlation(gaps_df: pd.DataFrame, by: str | None = None) -> float | pd.Series:
+    """Spearman correlation of gap vs intraday; robust to the extreme days that swamp Pearson.
+
+    With `by`, returns one correlation per group.
+    """
+    if by is not None:
+        return gaps_df.groupby(by).apply(gap_rank_correlation).rename("spearman")
+    return gaps_df["gap"].rank().corr(gaps_df["intraday"].rank())
+
+
+def _bucket_label(lo: float, hi: float) -> str:
+    if lo == -float("inf"):
+        return f"< {hi:+.0%}"
+    if hi == float("inf"):
+        return f">= {lo:+.0%}"
+    return f"{lo:+.0%} to {hi:+.0%}"

@@ -4,9 +4,16 @@ from pathlib import Path
 import duckdb
 
 from src import db
-from src.analysis import find_similar_tickers, get_windowed_ohlc, per_ranking
+from src.analysis import (
+    find_similar_tickers,
+    gap_profile,
+    gap_rank_correlation,
+    gaps,
+    get_windowed_ohlc,
+    per_ranking,
+)
 from src.fetch import fetch_all_ticker_info, fetch_all_ticker_prices, get_ticker_info
-from src.graphs import compare_chart, movement_comparison, price_chart
+from src.graphs import compare_chart, gap_profile_chart, gap_split_chart, movement_comparison, price_chart
 from src.tickers import format_ticker
 
 
@@ -48,6 +55,7 @@ def analyze(con: duckdb.DuckDBPyConnection) -> None:
         "2. Price chart\n"
         "3. PER ranking\n"
         "4. Find tickers that move alike\n"
+        "5. Gap up / gap down vs the rest of the day\n"
     )
     match choice:
         case "1":
@@ -70,7 +78,23 @@ def analyze(con: duckdb.DuckDBPyConnection) -> None:
             print(similar.to_string(index=False))
             ohlc = get_windowed_ohlc(con, [ticker] + similar["Code"].tolist())
             movement_comparison(ohlc).show()
-
+        case "5":
+            since = ask("Since YYYY-MM-DD [2024-01-01]: ") or "2024-01-01"
+            by = {"": None, "1": "liquidity", "2": "year"}.get(ask("Split by: [none] / 1. liquidity / 2. year: "))
+            daily = gaps(con, since)
+            print(f"{len(daily):,} stock-days, Spearman(gap, open to close) = {gap_rank_correlation(daily):+.3f}")
+            if by == "liquidity":
+                print("liquidity: 1 = least liquid fifth of stocks that day, 5 = most liquid")
+            profile = gap_profile(daily, by=by)
+            if by is None:
+                print(profile.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+                gap_profile_chart(profile).show()
+            else:
+                print(gap_rank_correlation(daily, by=by).to_string(float_format=lambda v: f"{v:+.3f}"))
+                for col in ["days", "median_intraday", "up_rate", "fill_rate"]:
+                    print(f"\n{col}")
+                    print(profile.pivot(index=by, columns="gap", values=col).to_string(float_format=lambda v: f"{v:.4f}"))
+                gap_split_chart(profile, by).show()
 
 def main() -> None:
     con = db.connect()

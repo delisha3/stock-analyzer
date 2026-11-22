@@ -111,3 +111,57 @@ def movement_comparison(df: pd.DataFrame, title: str = "Price movement compariso
         hovermode="x unified",
     )
     return fig
+
+
+def gap_profile_chart(profile: pd.DataFrame, title: str = "Gap vs rest of the day") -> go.Figure:
+    """Bars per gap bucket: open-to-close return (top) and fill / up rates (bottom). Expects gap_profile output."""
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.1,
+        subplot_titles=("Open to close return (%)", "Share of days (%)"),
+    )
+    x = profile["gap"].astype(str)
+    for col, name, row in [
+        ("mean_intraday", "Mean return", 1),
+        ("median_intraday", "Median return", 1),
+        ("fill_rate", "Gap filled", 2),
+        ("up_rate", "Closed above open", 2),
+    ]:
+        fig.add_trace(go.Bar(x=x, y=profile[col] * 100, name=name), row=row, col=1)
+    fig.update_xaxes(title_text="Gap at the open", row=2, col=1)
+    fig.update_layout(title=title, template="plotly_white", barmode="group")
+    return fig
+
+
+def gap_split_chart(profile: pd.DataFrame, by: str, title: str | None = None) -> go.Figure:
+    """One line per `by` group across gap buckets: median open-to-close return (top), fill rate (bottom)."""
+    fig = make_subplots(
+        rows=2,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.1,
+        subplot_titles=("Median open to close return (%)", "Gap filled (%)"),
+    )
+    palette = go.Figure().layout.template.layout.colorway or []
+    for i, (group, rows) in enumerate(profile.groupby(by, observed=True)):
+        x = rows["gap"].astype(str)
+        color = palette[i % len(palette)] if palette else None
+        for col, row in [("median_intraday", 1), ("fill_rate", 2)]:
+            fig.add_trace(
+                go.Scatter(
+                    x=x,
+                    y=rows[col] * 100,
+                    name=f"{by} {group}",
+                    mode="lines+markers",
+                    legendgroup=str(group),
+                    showlegend=row == 1,
+                    line=dict(color=color),
+                ),
+                row=row,
+                col=1,
+            )
+    fig.update_xaxes(title_text="Gap at the open", row=2, col=1)
+    fig.update_layout(title=title or f"Gap vs rest of the day, by {by}", template="plotly_white")
+    return fig
